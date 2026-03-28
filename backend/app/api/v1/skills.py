@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timedelta, date
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func as sa_func
@@ -21,7 +22,43 @@ router = APIRouter(prefix="/skills", tags=["skills"])
 @router.get("", response_model=list[SkillSummary])
 async def list_skills(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Skill).order_by(Skill.report_count.desc()))
-    return result.scalars().all()
+    skills = result.scalars().all()
+
+    # Compute 7-day activity sparkline per skill
+    seven_days_ago = datetime.now(tz=None) - timedelta(days=7)
+    day_expr = sa_func.date(AgentReport.created_at)
+    activity_result = await db.execute(
+        select(
+            Run.skill_id,
+            day_expr.label("day"),
+            sa_func.count().label("cnt"),
+        )
+        .join(Run, AgentReport.run_id == Run.id)
+        .where(AgentReport.created_at >= seven_days_ago)
+        .group_by(Run.skill_id, day_expr)
+    )
+
+    activity_map: dict[str, dict[str, int]] = {}
+    for row in activity_result:
+        sid = str(row.skill_id)
+        if sid not in activity_map:
+            activity_map[sid] = {}
+        # date() returns string in SQLite, date object in PG — normalize to string
+        day_key = str(row.day) if row.day else None
+        if day_key:
+            activity_map[sid][day_key] = row.cnt
+
+    today = datetime.now(tz=None).date()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+
+    summaries = []
+    for skill in skills:
+        s = SkillSummary.model_validate(skill)
+        skill_days = activity_map.get(str(skill.id), {})
+        s.recent_activity = [skill_days.get(d, 0) for d in days]
+        summaries.append(s)
+
+    return summaries
 
 
 @router.post("", response_model=SkillDetail, status_code=201)
@@ -42,7 +79,23 @@ async def get_skill(skill_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     skill = result.scalar_one_or_none()
     if not skill:
         raise HTTPException(status_code=404, detail="Skill not found")
-    return skill
+
+    # Compute 7-day activity sparkline
+    seven_days_ago = datetime.now(tz=None) - timedelta(days=7)
+    day_expr = sa_func.date(AgentReport.created_at)
+    activity_result = await db.execute(
+        select(day_expr.label("day"), sa_func.count().label("cnt"))
+        .join(Run, AgentReport.run_id == Run.id)
+        .where(Run.skill_id == skill_id, AgentReport.created_at >= seven_days_ago)
+        .group_by(day_expr)
+    )
+    day_counts = {str(row.day): row.cnt for row in activity_result}
+    today = datetime.now(tz=None).date()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(6, -1, -1)]
+
+    detail = SkillDetail.model_validate(skill)
+    detail.recent_activity = [day_counts.get(d, 0) for d in days]
+    return detail
 
 
 @router.get("/{skill_id}/reports", response_model=list[AgentReportResponse])

@@ -8,6 +8,7 @@ export interface SkillSummary {
   report_count: number;
   top_issue: string | null;
   trend: "improving" | "stable" | "declining";
+  recent_activity: number[];
   created_at: string;
 }
 
@@ -47,6 +48,7 @@ export interface AgentReport {
   id: string;
   run_id: string;
   skill_name: string;
+  skill_version: string | null;
   task_attempted: string;
   success: boolean;
   confidence: number;
@@ -57,6 +59,7 @@ export interface AgentReport {
   framework: string | null;
   language: string | null;
   repo_context: string | null;
+  agent_id: string | null;
   created_at: string;
 }
 

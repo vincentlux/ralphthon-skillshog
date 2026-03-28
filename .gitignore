@@ -50,12 +50,19 @@ target/
 backend/.venv/
 backend/.env
 backend/test.db
+backend/*.db
 *.egg-info/
 
 # Frontend
 frontend/.next/
 frontend/out/
+frontend/tsconfig.tsbuildinfo
+frontend/next-env.d.ts
 
 # Environment
 .env
 .env.local
+
+# Ralph loop state
+.ralph/.loop_start_sha
+.ralph/progress.json

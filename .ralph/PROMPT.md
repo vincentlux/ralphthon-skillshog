@@ -117,6 +117,50 @@ When performing cleanup, refactoring, or restructuring tasks:
 - Do NOT add "additional test coverage" as busy work
 - Focus on CORE functionality first, comprehensive testing later
 
+## Playwright MCP Browser Testing
+
+You have access to **Playwright MCP tools** for browser-based self-testing and evaluation. Use these to visually test the running application as a real user would.
+
+### Available MCP Tools
+- `browser_navigate` — Navigate to a URL (e.g. `http://localhost:3000`)
+- `browser_snapshot` — Capture accessibility snapshot (preferred — returns element refs for interaction)
+- `browser_take_screenshot` — Take a visual screenshot (PNG/JPEG, for evaluation reports)
+- `browser_click` — Click an element (requires `ref` from a snapshot)
+- `browser_type` — Type text into an input field
+- `browser_fill_form` — Fill multiple form fields
+- `browser_hover` — Hover over an element
+- `browser_press_key` — Press a keyboard key
+- `browser_wait_for` — Wait for an element or condition
+- `browser_tabs` — Manage browser tabs
+- `browser_console_messages` — Read console logs
+- `browser_network_requests` — Inspect network traffic
+- `browser_close` — Close the browser
+
+### Testing Workflow
+1. **Start the servers first**: Backend on `:8000`, frontend on `:3000`
+2. **Navigate**: Use `browser_navigate` to open the app
+3. **Snapshot**: Use `browser_snapshot` to get the page structure and element refs
+4. **Interact**: Use `browser_click`, `browser_type` with refs from the snapshot
+5. **Screenshot**: Use `browser_take_screenshot` at key checkpoints
+6. **Evaluate**: After each page interaction, snapshot again and verify expected content
+7. **Report**: Write findings to `.ralph/docs/generated/playwright-evaluation.md`
+
+### Key URLs
+- Home page: `http://localhost:3000`
+- Skill detail: `http://localhost:3000/skills/{skill_id}`
+- Backend API: `http://localhost:8000/api/v1/`
+- API docs: `http://localhost:8000/docs`
+
+### Self-Evaluation Criteria
+When testing, evaluate against these criteria:
+- **Functionality**: Do all interactions work? Can you navigate between pages?
+- **Data**: Are real skills displayed? Does gstack appear as the hero skill?
+- **Graph**: Does the knowledge graph render? Can you click nodes?
+- **Chat**: Does the chat assistant respond to questions?
+- **Visual quality**: Is the layout clean? Are there alignment issues?
+- **Error states**: Do loading/empty/error states display correctly?
+- **Demo flow**: Does the live demo button work end-to-end?
+
 ## Execution Guidelines
 - Before making changes: search codebase using subagents
 - After implementation: run ESSENTIAL tests for the modified code only

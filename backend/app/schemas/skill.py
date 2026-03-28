@@ -19,6 +19,7 @@ class SkillSummary(BaseModel):
     report_count: int
     top_issue: str | None
     trend: str
+    recent_activity: list[int] = []
     created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -3,9 +3,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Activity, Send, MessageSquare } from "lucide-react";
+import { ArrowLeft, Activity, Send, MessageSquare, AlertTriangle, FileText, Layers } from "lucide-react";
 import { api, type SkillDetail, type KnowledgeGraph, type ThemeResponse, type AgentReport, type ChatResponse } from "@/lib/api";
 import { SkillGraph } from "@/components/SkillGraph";
+import { ReportDetail } from "@/components/ReportDetail";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -25,6 +26,7 @@ export default function SkillDetailPage() {
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -33,13 +35,15 @@ export default function SkillDetailPage() {
       api.getSkillGraph(id),
       api.getSkillThemes(id),
       api.getSkillReports(id),
-    ]).then(([s, g, t, r]) => {
-      setSkill(s);
-      setGraph(g);
-      setThemes(t);
-      setReports(r);
-      setLoading(false);
-    });
+    ])
+      .then(([s, g, t, r]) => {
+        setSkill(s);
+        setGraph(g);
+        setThemes(t);
+        setReports(r);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load skill"))
+      .finally(() => setLoading(false));
   }, [id]);
 
   const handleNodeClick = useCallback((nodeId: string) => {
@@ -73,13 +77,36 @@ export default function SkillDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex flex-col items-center justify-center min-h-screen gap-3">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+        <p className="text-sm text-gray-500">Loading skill data...</p>
       </div>
     );
   }
 
-  if (!skill) return <div className="p-8 text-red-400">Skill not found</div>;
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
+        <AlertTriangle className="w-10 h-10 text-red-400" />
+        <p className="text-red-400">{error}</p>
+        <Link href="/" className="text-sm text-blue-400 hover:text-blue-300">
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  if (!skill) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
+        <AlertTriangle className="w-10 h-10 text-gray-500" />
+        <p className="text-gray-400">Skill not found</p>
+        <Link href="/" className="text-sm text-blue-400 hover:text-blue-300">
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-screen flex flex-col">
@@ -102,8 +129,14 @@ export default function SkillDetailPage() {
         {/* Left: Knowledge Graph */}
         <div className="flex-1 p-4 border-r border-gray-800">
           <div className="h-full rounded-lg bg-gray-900/50 border border-gray-800 overflow-hidden">
-            {graph && (
+            {graph && graph.nodes.length > 0 ? (
               <SkillGraph graph={graph} onNodeClick={handleNodeClick} selectedNodeId={selectedNode} />
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-gray-500 gap-3">
+                <Layers className="w-10 h-10 opacity-50" />
+                <p className="text-sm">No graph data yet</p>
+                <p className="text-xs text-gray-600">Submit reports to build the knowledge graph</p>
+              </div>
             )}
           </div>
         </div>
@@ -128,7 +161,7 @@ export default function SkillDetailPage() {
 
             {/* Selected Node Detail */}
             {selectedGraphNode && (
-              <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-4">
+              <div className="bg-gray-900/50 rounded-lg border border-blue-500/30 p-4">
                 <h3 className="font-medium text-white mb-1">{selectedGraphNode.label}</h3>
                 <span className="text-xs bg-gray-700 px-2 py-0.5 rounded text-gray-300 mb-3 inline-block">
                   {selectedGraphNode.type}
@@ -151,9 +184,9 @@ export default function SkillDetailPage() {
             )}
 
             {/* Themes List */}
-            {themes.length > 0 && (
-              <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-4">
-                <h3 className="font-medium text-white mb-3">Themes</h3>
+            <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-4">
+              <h3 className="font-medium text-white mb-3">Themes</h3>
+              {themes.length > 0 ? (
                 <div className="space-y-2">
                   {themes.map((theme) => (
                     <button
@@ -174,29 +207,31 @@ export default function SkillDetailPage() {
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-sm text-gray-500">No themes discovered yet. Run clustering to analyze reports.</p>
+              )}
+            </div>
 
-            {/* Recent Reports */}
-            {reports.length > 0 && (
-              <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-4">
-                <h3 className="font-medium text-white mb-3">Recent Reports</h3>
+            {/* Reports */}
+            <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-medium text-white">Reports</h3>
+                <span className="text-xs text-gray-500">{reports.length} total</span>
+              </div>
+              {reports.length > 0 ? (
                 <div className="space-y-2">
-                  {reports.slice(0, 5).map((report) => (
-                    <div key={report.id} className="bg-gray-800/50 rounded p-2 text-sm">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className={`w-2 h-2 rounded-full ${report.success ? "bg-green-400" : "bg-red-400"}`} />
-                        <span className="text-gray-300 truncate">{report.task_attempted}</span>
-                      </div>
-                      <div className="text-xs text-gray-500 flex gap-2">
-                        {report.framework && <span>{report.framework}</span>}
-                        <span>Confidence: {report.confidence}/10</span>
-                      </div>
-                    </div>
+                  {reports.map((report) => (
+                    <ReportDetail key={report.id} report={report} />
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="text-center py-6 text-gray-500">
+                  <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No reports yet</p>
+                  <p className="text-xs mt-1">Submit an agent report to see it here</p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Chat */}
@@ -219,7 +254,10 @@ export default function SkillDetailPage() {
                 </div>
               ))}
               {chatLoading && (
-                <div className="text-sm p-2 rounded bg-gray-800 text-gray-500 mr-4">Thinking...</div>
+                <div className="text-sm p-2 rounded bg-gray-800 text-gray-500 mr-4 flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400" />
+                  Thinking...
+                </div>
               )}
             </div>
             <div className="flex gap-2">

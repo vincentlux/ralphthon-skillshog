@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { TrendingUp, TrendingDown, Minus, AlertCircle, BarChart3 } from "lucide-react";
 import type { SkillSummary } from "@/lib/api";
+import { Sparkline } from "@/components/Sparkline";
 
 function healthColor(score: number): string {
   if (score >= 75) return "text-green-400";
@@ -14,6 +15,12 @@ function healthBg(score: number): string {
   if (score >= 75) return "bg-green-500/10 border-green-500/20";
   if (score >= 50) return "bg-yellow-500/10 border-yellow-500/20";
   return "bg-red-500/10 border-red-500/20";
+}
+
+function sparklineColor(trend: string): string {
+  if (trend === "improving") return "#4ade80";
+  if (trend === "declining") return "#f87171";
+  return "#6b7280";
 }
 
 function TrendIcon({ trend }: { trend: string }) {
@@ -36,7 +43,18 @@ export function SkillCard({ skill }: { skill: SkillSummary }) {
             <h3 className="text-lg font-semibold text-white truncate">{skill.name}</h3>
             <TrendIcon trend={skill.trend} />
           </div>
-          <p className="text-sm text-gray-400 line-clamp-2 mb-4">{skill.description}</p>
+          <p className="text-sm text-gray-400 line-clamp-2 mb-2">{skill.description}</p>
+          {skill.recent_activity?.some((v) => v > 0) && (
+            <div className="flex items-center gap-2">
+              <Sparkline
+                data={skill.recent_activity}
+                width={100}
+                height={28}
+                color={sparklineColor(skill.trend)}
+              />
+              <span className="text-[10px] text-gray-500">7d</span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-3">

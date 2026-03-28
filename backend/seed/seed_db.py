@@ -1,9 +1,11 @@
 """Seed the database with curated skill data."""
 import asyncio
 import logging
+import random
 import uuid
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import async_session
@@ -37,45 +39,69 @@ async def seed_all(db: AsyncSession) -> dict:
             if skill:
                 skill_map[skill.name] = skill
 
-    # Seed reports
+    # Seed reports — spread timestamps across last 7 days for sparkline data
+    # Skip if reports already exist for seeded skills (idempotent)
     report_objects: list[AgentReport] = []
-    for report_data in AGENT_REPORTS:
-        skill = skill_map.get(report_data["skill_name"])
-        if not skill:
-            continue
-
-        run = Run(skill_id=skill.id)
-        db.add(run)
-        await db.flush()
-
-        report = AgentReport(run_id=run.id, **report_data)
-        db.add(report)
-        await db.flush()
-        report_objects.append(report)
-
-        skill.report_count += 1
-        counts["reports"] += 1
-
-    # Seed human feedback
-    for fb_data in HUMAN_FEEDBACK:
-        idx = fb_data["report_index"]
-        if idx >= len(report_objects):
-            continue
-        report = report_objects[idx]
-        feedback = HumanFeedback(
-            run_id=report.run_id,
-            was_helpful=fb_data["was_helpful"],
-            what_felt_unclear=fb_data["what_felt_unclear"],
-            what_should_change=fb_data["what_should_change"],
+    existing_report_count = 0
+    for skill in skill_map.values():
+        result = await db.execute(
+            select(sa_func.count())
+            .select_from(AgentReport)
+            .join(Run)
+            .where(Run.skill_id == skill.id)
         )
-        db.add(feedback)
-        counts["feedback"] += 1
+        existing_report_count += result.scalar() or 0
 
-    # Seed themes
+    if existing_report_count == 0:
+        now = datetime.now(tz=None)
+        for i, report_data in enumerate(AGENT_REPORTS):
+            skill = skill_map.get(report_data["skill_name"])
+            if not skill:
+                continue
+
+            # Distribute reports across the last 7 days with some randomness
+            days_ago = random.uniform(0, 6.5)
+            report_time = now - timedelta(days=days_ago, hours=random.uniform(0, 12))
+
+            run = Run(skill_id=skill.id, created_at=report_time)
+            db.add(run)
+            await db.flush()
+
+            report = AgentReport(run_id=run.id, created_at=report_time, **report_data)
+            db.add(report)
+            await db.flush()
+            report_objects.append(report)
+
+            skill.report_count += 1
+            counts["reports"] += 1
+
+        # Seed human feedback (only when reports are freshly seeded)
+        for fb_data in HUMAN_FEEDBACK:
+            idx = fb_data["report_index"]
+            if idx >= len(report_objects):
+                continue
+            report = report_objects[idx]
+            feedback = HumanFeedback(
+                run_id=report.run_id,
+                was_helpful=fb_data["was_helpful"],
+                what_felt_unclear=fb_data["what_felt_unclear"],
+                what_should_change=fb_data["what_should_change"],
+            )
+            db.add(feedback)
+            counts["feedback"] += 1
+
+    # Seed themes — clear existing seeded themes first (idempotent)
     for skill_name, theme_list in THEMES.items():
         skill = skill_map.get(skill_name)
         if not skill:
             continue
+        # Remove existing themes for this skill before reseeding
+        existing_themes = await db.execute(
+            select(Theme).where(Theme.skill_id == skill.id)
+        )
+        for t in existing_themes.scalars().all():
+            await db.delete(t)
+        await db.flush()
         for theme_data in theme_list:
             theme = Theme(skill_id=skill.id, **theme_data)
             db.add(theme)
