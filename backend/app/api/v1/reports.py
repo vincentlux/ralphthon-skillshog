@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +12,9 @@ from app.schemas.report import (
     HumanFeedbackCreate,
     HumanFeedbackResponse,
 )
+from app.services.embeddings import embed_report
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["reports"])
 
@@ -37,6 +42,12 @@ async def submit_report(payload: AgentReportCreate, db: AsyncSession = Depends(g
     skill.report_count += 1
     if payload.skill_version:
         skill.version = payload.skill_version
+
+    # Compute embedding (best-effort — doesn't block on failure)
+    try:
+        await embed_report(report, db)
+    except Exception:
+        logger.warning("Failed to compute embedding for report %s", report.id, exc_info=True)
 
     await db.commit()
     await db.refresh(report)

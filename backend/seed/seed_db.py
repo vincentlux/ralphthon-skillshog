@@ -1,5 +1,6 @@
 """Seed the database with curated skill data."""
 import asyncio
+import logging
 import uuid
 
 from sqlalchemy import select
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import async_session
 from app.models import Skill, Run, AgentReport, HumanFeedback, Theme
 from seed.skills_data import SKILLS, AGENT_REPORTS, HUMAN_FEEDBACK, THEMES
+
+logger = logging.getLogger(__name__)
 
 
 async def seed_all(db: AsyncSession) -> dict:
@@ -102,6 +105,18 @@ async def seed_all(db: AsyncSession) -> dict:
                 skill.trend = "stable"
 
     await db.commit()
+
+    # Optionally compute embeddings for seeded reports
+    try:
+        from app.services.embeddings import embed_reports_for_skill
+        for skill in skill_map.values():
+            embedded = await embed_reports_for_skill(skill.id, db)
+            if embedded > 0:
+                logger.info(f"Computed {embedded} embeddings for {skill.name}")
+        await db.commit()
+    except Exception:
+        logger.info("Embedding computation skipped (no API key or error)")
+
     return counts
 
 

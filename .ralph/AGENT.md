@@ -71,6 +71,10 @@ npm run build
 - `GET /api/v1/skills/{id}/reports` — Agent reports
 - `POST /api/v1/skills/{id}/chat` — Chat about a skill
 
+### Intelligence
+- `POST /api/v1/skills/{id}/cluster` — Run semantic clustering (embeddings + HDBSCAN)
+- `POST /api/v1/skills/{id}/health` — Recompute health score from report data
+
 ### Admin
 - `POST /api/v1/seed` — Seed database with curated data
 - `GET /api/v1/health` — Health check
@@ -80,3 +84,7 @@ npm run build
 - Frontend proxies API calls to backend via next.config.ts rewrites
 - pgvector columns (embedding, centroid) are nullable for SQLite compatibility in tests
 - Seed data uses real skills from skills.sh with gstack as the hero skill
+- Embedding pipeline gracefully degrades when SKILLSHOG_OPENAI_API_KEY is not set
+- Clustering falls back to heuristic grouping (by framework/success) when no embeddings available
+- Report submission auto-computes embeddings (best-effort, non-blocking)
+- Health score formula: (success_rate * 60) + (avg_confidence/10 * 40), range 0-100

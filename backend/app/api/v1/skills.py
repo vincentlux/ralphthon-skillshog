@@ -12,6 +12,8 @@ from app.schemas.report import AgentReportResponse
 from app.schemas.graph import ThemeResponse, KnowledgeGraph, ChatRequest, ChatResponse
 from app.services.graph_builder import build_skill_graph
 from app.services.chat import answer_skill_question
+from app.services.clustering import cluster_skill_reports
+from app.services.health import compute_health_score
 
 router = APIRouter(prefix="/skills", tags=["skills"])
 
@@ -84,3 +86,29 @@ async def chat_about_skill(
     if not skill:
         raise HTTPException(status_code=404, detail="Skill not found")
     return await answer_skill_question(skill_id, request.message, db)
+
+
+@router.post("/{skill_id}/cluster", response_model=list[ThemeResponse])
+async def cluster_skill(skill_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """Run semantic clustering on a skill's reports to generate themes."""
+    result = await db.execute(select(Skill).where(Skill.id == skill_id))
+    skill = result.scalar_one_or_none()
+    if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    themes = await cluster_skill_reports(skill_id, db)
+    # Recompute health score after clustering (top_issue may change)
+    await compute_health_score(skill_id, db)
+    await db.commit()
+    return themes
+
+
+@router.post("/{skill_id}/health", response_model=dict)
+async def recompute_health(skill_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """Recompute health score for a skill from its report data."""
+    result = await db.execute(select(Skill).where(Skill.id == skill_id))
+    skill = result.scalar_one_or_none()
+    if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    scores = await compute_health_score(skill_id, db)
+    await db.commit()
+    return scores

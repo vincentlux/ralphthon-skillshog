@@ -11,11 +11,11 @@
 - [x] Generate realistic agent reports and human feedback for seeded skills
 
 ## Phase 2: Intelligence Layer (High Priority)
-- [ ] Implement embedding pipeline: compute OpenAI embeddings for agent report text fields
-- [ ] Implement semantic clustering: group report embeddings into themes using HDBSCAN
-- [ ] Build knowledge graph construction: create nodes and edges from reports/themes/skills
-- [ ] Implement graph query API: GET /api/v1/skills/{id}/graph, GET /api/v1/skills/{id}/themes
-- [ ] Compute skill health scores from report data (success rate, confidence, trend)
+- [x] Implement embedding pipeline: compute OpenAI embeddings for agent report text fields
+- [x] Implement semantic clustering: group report embeddings into themes using HDBSCAN
+- [x] Build knowledge graph construction: create nodes and edges from reports/themes/skills
+- [x] Implement graph query API: GET /api/v1/skills/{id}/graph, GET /api/v1/skills/{id}/themes
+- [x] Compute skill health scores from report data (success rate, confidence, trend)
 
 ## Phase 3: Frontend — Home Page (Medium Priority)
 - [x] Build home page layout with grid of square skill cards
@@ -48,6 +48,7 @@
 - [x] Project initialization
 - [x] Define project scope and specification (.ralph/specs/skillshog.md)
 - [x] Phase 1: Full backend (FastAPI + SQLAlchemy + Alembic + seed data + tests)
+- [x] Phase 2: Intelligence layer (embeddings, clustering, health scores, graph APIs)
 - [x] Phase 3: Home page with skill cards grid
 - [x] Phase 4: Skill detail page with knowledge graph + chat
 
