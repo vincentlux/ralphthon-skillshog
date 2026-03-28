@@ -45,3 +45,17 @@ target/
 
 # Ralph backup directories (created by migration)
 .ralph_backup_*
+
+# Backend
+backend/.venv/
+backend/.env
+backend/test.db
+*.egg-info/
+
+# Frontend
+frontend/.next/
+frontend/out/
+
+# Environment
+.env
+.env.local
