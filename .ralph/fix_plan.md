@@ -32,10 +32,10 @@
 - [x] Connect graph to backend graph data API
 
 ## Phase 5: Feedback Skill & Demo Flow (Medium Priority)
-- [ ] Create the feedback skill specification (SKILL.md for agent self-reporting)
-- [ ] Implement the feedback skill that collects structured agent reports
-- [ ] Build optional human feedback capture flow
-- [ ] Implement live demo flow: agent uses gstack → feedback skill runs → report submitted → dashboard updates
+- [x] Create the feedback skill specification (SKILL.md for agent self-reporting)
+- [x] Implement the feedback skill that collects structured agent reports
+- [x] Build optional human feedback capture flow
+- [x] Implement live demo flow: agent uses gstack → feedback skill runs → report submitted → dashboard updates
 
 ## Phase 6: Polish & Demo Readiness (Low Priority)
 - [ ] Add report detail views accessible from the right panel
@@ -51,6 +51,7 @@
 - [x] Phase 2: Intelligence layer (embeddings, clustering, health scores, graph APIs)
 - [x] Phase 3: Home page with skill cards grid
 - [x] Phase 4: Skill detail page with knowledge graph + chat
+- [x] Phase 5: Feedback skill (SKILL.md + CLI tool + human feedback + demo flow + /demo API)
 
 ## Notes
 - Hero skill is gstack (garrytan/gstack) — always use it as the primary example

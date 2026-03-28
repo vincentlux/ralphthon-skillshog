@@ -84,4 +84,29 @@ export const api = {
       body: JSON.stringify({ message }),
     }),
   seed: () => fetchJSON<{ status: string; seeded: Record<string, number> }>("/seed", { method: "POST" }),
+  runDemo: () => fetchJSON<DemoResult>("/demo", { method: "POST" }),
 };
+
+export interface DemoResult {
+  status: string;
+  message: string;
+  report: {
+    id: string;
+    run_id: string;
+    skill_name: string;
+    task_attempted: string;
+    success: boolean;
+    confidence: number;
+    framework: string;
+  };
+  feedback: {
+    id: string;
+    was_helpful: string;
+  };
+  skill: {
+    id: string;
+    health_score: number;
+    report_count: number;
+    trend: string;
+  };
+}

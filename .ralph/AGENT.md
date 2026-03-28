@@ -75,6 +75,9 @@ npm run build
 - `POST /api/v1/skills/{id}/cluster` — Run semantic clustering (embeddings + HDBSCAN)
 - `POST /api/v1/skills/{id}/health` — Recompute health score from report data
 
+### Demo
+- `POST /api/v1/demo` — Run live demo (submits gstack report + human feedback, recomputes health + clustering)
+
 ### Admin
 - `POST /api/v1/seed` — Seed database with curated data
 - `GET /api/v1/health` — Health check
@@ -88,3 +91,15 @@ npm run build
 - Clustering falls back to heuristic grouping (by framework/success) when no embeddings available
 - Report submission auto-computes embeddings (best-effort, non-blocking)
 - Health score formula: (success_rate * 60) + (avg_confidence/10 * 40), range 0-100
+
+## Feedback Skill
+
+The feedback skill lives at `skills/skillshog-feedback/`:
+- `SKILL.md` — Agent-readable specification for self-reporting after using any skill
+- `submit_report.py` — CLI tool for programmatic report submission (supports --report FILE, inline args, --ask-human, --helpful/--unclear/--change)
+
+## Demo Flow
+
+- **One-click (UI)**: "Run Live Demo" button on the home page calls `POST /api/v1/demo`
+- **CLI**: `python scripts/demo_flow.py` runs the full pipeline with progress output
+- **Manual**: Use `submit_report.py` or raw curl commands per the SKILL.md spec
